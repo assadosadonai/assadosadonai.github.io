@@ -7,8 +7,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Georgia,serif;padding-bottom:env(safe-area-inset-bottom)}
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:var(--wine);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
-header h1{font-size:19px;margin:0;flex:1}nav{display:flex;gap:4px}
-.tab{background:transparent;border:1px solid #fff6;color:#fff;border-radius:16px;padding:5px 11px;font-size:14px;cursor:pointer}.tab.on{background:var(--gold);border-color:var(--gold);color:#2a1408}
+header h1{font-size:16px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header nav{flex:none}@media(max-width:420px){header{padding-left:10px;padding-right:10px;gap:6px}.tab{padding:5px 8px}}nav{display:flex;gap:4px}
+.tab{background:transparent;border:1px solid #fff6;color:#fff;border-radius:16px;padding:5px 9px;font-size:13px;cursor:pointer;text-decoration:underline}.tab#out{text-decoration:none}.tab.on{background:var(--gold);border-color:var(--gold);color:#2a1408}
 main{max-width:980px;margin:auto;padding:14px}
 .hero{background:#5a0f1c;color:#fff;border-radius:16px;overflow:hidden}.hero img{width:100%;display:block}.hero .in{padding:12px 16px 16px}.hero h2{margin:0 0 6px}
 .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;background:#fff3;margin:2px 0}
@@ -88,9 +88,10 @@ function Modal(h){const m=document.createElement("div");m.className="modal";m.in
 const q=(m,s)=>m.querySelector(s);
 const IC=(n,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${{home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',fork:'<path d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 3c-2 1-3 4-3 7 0 1 1 2 3 2v9"/>',heart:'<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/>',bag:'<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',flame:'<path d="M12 3c1 3-4 5-4 10a4 4 0 0 0 8 0c0-2-1-3-2-5-1 2-2 2-2 1 0-2 0-4 0-6z"/>',hat:'<path d="M7 14a4 4 0 1 1 1-7.9A4 4 0 0 1 16 6a4 4 0 0 1 1 8v5H7zM7 17h10"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'}[n]}</svg>`;
 function nav(){const r=location.hash.slice(2).split("/")[0]||"inicio",st=["cozinha","admin","login"].includes(r);document.body.classList.toggle("store",!st);
-$("#nav").innerHTML=st?[["inicio","Loja"],...(sess?[["cozinha","Cozinha"],["admin","Admin"]]:[])].map(([k,l])=>`<a class="tab ${r==k?"on":""}" href="#/${k}">${l}</a>`).join(""):"";
+$("#nav").innerHTML=st?[["inicio","Loja"],...(sess?[["cozinha","Cozinha"],["admin","Admin"]]:[])].map(([k,l])=>`<a class="tab ${r==k?"on":""}" href="#/${k}">${l}</a>`).join("")+(sess?`<button class="tab" id="out" onclick="logout()">Sair</button>`:""):"";
 $("#bn").innerHTML=[["inicio","Início","home"],["cardapio","Cardápio","fork"],["historia","Nossa história","heart"],["pedido","Meu pedido","bag"],["onde","Onde estamos","pin"]].map(([k,l,i])=>`<a href="#/${k}" class="${r==k||(r=="loja"&&k=="inicio")?"on":""}">${IC(i)}${l}</a>`).join("")}
 const Loja=()=>route();
+function logout(){sb.auth.signOut().then(()=>{sess=null;role=null;toast("Você saiu da conta");location.hash="#/";route()})}
 async function loadStore(){const [s,p]=await Promise.all([sb.from("settings").select("*").eq("id",1).single(),sb.from("products").select("*").eq("active",true).order("sort_order")]);S=s.data||{};P=p.data||[]}
 function sub(table,fn){ch.push(sb.channel("c"+Math.random()).on("postgres_changes",{event:"*",schema:"public",table},fn).subscribe())}
 async function route(){clearInterval(alarmT);alarmT=null;document.title="Assados Adonai";if(wl){try{wl.release()}catch(e){}wl=null}ch.forEach(c=>sb.removeChannel(c));ch=[];clearInterval(poll);nav();const h=location.hash.slice(2).split("/"),r=h[0]||"inicio";if(["inicio","loja","cardapio","historia","onde"].includes(r))await loadStore();
@@ -104,7 +105,7 @@ const STORY=`<section class="story"><div class="orn">✦ ✦ ✦</div><h3>Nossa 
 <div class="slg">“Assados Adonai: sabor que acolhe, qualidade que conquista e carinho em cada detalhe.”</div></section>`;
 const pcard=p=>`<div class="card mc"><div class="ph">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:phIcon(p)}<span class="pr">${brl(p.price)}/${esc(p.unit)}</span></div><div class="bd"><b style="font-size:18px">${esc(p.name)}</b><div class="mut" style="margin:4px 0 8px">${esc(p.description)}</div><div class="row"><span class="mut">${ue("✔")}Disponível</span><span class="sp"></span><button class="btn" data-p="${p.id}">Adicionar</button></div></div></div>`;
 const fab=()=>{const n=cart.reduce((s,i)=>s+i.qty,0);return n?`<button class="btn g fab" id="cb">${ue("🛒")}Carrinho (${n}) · ${brl(cart.reduce((s,i)=>s+i.qty*i.price,0))}</button>`:""};
-const sl=()=>sess?`<p class="mut" style="text-align:center;margin:26px 0 8px">Painel da equipe: <a style="color:inherit" href="#/cozinha">Cozinha</a> · <a style="color:inherit" href="#/admin">Admin</a></p>`:"";
+const sl=()=>sess?`<p class="mut" style="text-align:center;margin:26px 0 8px">Painel da equipe: <a style="color:inherit" href="#/cozinha">Cozinha</a> · <a style="color:inherit" href="#/admin">Admin</a> · <a style="color:inherit" href="#" onclick="logout();return false">Sair</a></p>`:"";
 function bindStore(){document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{cat=b.dataset.c;Loja()});document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>Detail(b.dataset.p));if($("#cb"))$("#cb").onclick=Cart;
 sub("products",async()=>{if(!document.querySelector(".modal")){await loadStore();Loja()}})}
 const info=()=>{const w=String(S.whatsapp||"").replace(/\D/g,"");return `<div class="card"><span class="badge" style="background:${isOpen()?"var(--ok)":"var(--terra)"};color:#fff">${isOpen()?"Loja aberta":"Loja fechada"}</span> <div class="mut" style="margin-top:8px"><b>Dias e horários de funcionamento</b><br>${schedLines().map(esc).join("<br>")}</div>${S.order_hours?`<div class="mut">Encomendas: ${esc(S.order_hours)}</div>`:""}${S.address?`<div class="mut">Retirada: ${esc(S.address)}</div>`:""}</div>`};
